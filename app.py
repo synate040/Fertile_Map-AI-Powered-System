@@ -40,6 +40,15 @@ register_error_handlers(app, logger)
 # Ensure upload folder exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
+# On Vercel the __main__ block never runs, so create tables when the function cold-starts.
+if os.environ.get('VERCEL'):
+    _db_uri = app.config['SQLALCHEMY_DATABASE_URI']
+    if _db_uri.startswith('sqlite:///'):
+        os.makedirs(os.path.dirname(_db_uri[len('sqlite:///'):]), exist_ok=True)
+    with app.app_context():
+        db.create_all()
+
+
 logger.info("FERTILE MAP application initialized successfully")
 
 
