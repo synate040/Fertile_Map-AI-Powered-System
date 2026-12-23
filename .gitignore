@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+logs/
+uploads/
+*.db
+.env
+.env.*
+.vercel/

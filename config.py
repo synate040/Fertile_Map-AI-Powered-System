@@ -5,22 +5,29 @@ from datetime import timedelta
 # Load environment variables from .env file
 load_dotenv()
 
+# Vercel Functions only allow writes under /tmp, and its contents do not persist between instances.
+ON_VERCEL = bool(os.environ.get('VERCEL'))
+WRITABLE_ROOT = '/tmp' if ON_VERCEL else os.path.dirname(__file__)
+
+if ON_VERCEL and not os.environ.get('SECRET_KEY'):
+    raise RuntimeError("SECRET_KEY environment variable must be set on Vercel")
+
 class Config:
     """Base configuration"""
     # Flask Configuration
     SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
-    FLASK_ENV = os.environ.get('FLASK_ENV', 'development')
+    FLASK_ENV = os.environ.get('FLASK_ENV', 'production' if ON_VERCEL else 'development')
     
     # Database Configuration
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         'DATABASE_URL',
-        f"sqlite:///{os.path.join(os.path.dirname(__file__), 'database', 'soil_app.db')}"
+        f"sqlite:///{os.path.join(WRITABLE_ROOT, 'database', 'soil_app.db')}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ECHO = FLASK_ENV == 'development'
     
     # Upload Configuration
-    UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER', os.path.join(os.path.dirname(__file__), 'uploads'))
+    UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER', os.path.join(WRITABLE_ROOT, 'uploads'))
     MAX_CONTENT_LENGTH = int(os.environ.get('MAX_UPLOAD_SIZE', 16 * 1024 * 1024))  # 16MB
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
     
@@ -31,7 +38,7 @@ class Config:
     
     # Logging Configuration
     LOG_LEVEL = os.environ.get('LOG_LEVEL', 'INFO')
-    LOG_FILE = os.environ.get('LOG_FILE', os.path.join(os.path.dirname(__file__), 'logs', 'app.log'))
+    LOG_FILE = os.environ.get('LOG_FILE', os.path.join(WRITABLE_ROOT, 'logs', 'app.log'))
     
     # CORS Configuration
     CORS_ORIGINS = os.environ.get('CORS_ORIGINS', '*').split(',')

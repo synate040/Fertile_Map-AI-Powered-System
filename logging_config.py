@@ -15,13 +15,11 @@ def setup_logging(app):
     Creates logs directory if needed and configures both file and console logging
     """
     
-    # Ensure logs directory exists
-    log_dir = os.path.join(os.path.dirname(__file__), 'logs')
-    os.makedirs(log_dir, exist_ok=True)
-    
-    # Get log level from config
-    log_level = getattr(app.config, 'LOG_LEVEL', 'INFO')
-    log_file = getattr(app.config, 'LOG_FILE', os.path.join(log_dir, 'app.log'))
+    # Vercel captures stdout/stderr as runtime logs and its filesystem is read-only.
+    on_vercel = bool(os.environ.get('VERCEL'))
+
+    log_level = app.config.get('LOG_LEVEL', 'INFO')
+    log_file = app.config.get('LOG_FILE') or os.path.join(os.path.dirname(__file__), 'logs', 'app.log')
     
     # Create logger
     logger = logging.getLogger('fertile_map')
@@ -36,14 +34,15 @@ def setup_logging(app):
         datefmt='%Y-%m-%d %H:%M:%S'
     )
     
-    # File handler with rotation
-    file_handler = RotatingFileHandler(
-        log_file,
-        maxBytes=10 * 1024 * 1024,  # 10MB
-        backupCount=10
-    )
-    file_handler.setFormatter(log_format)
-    logger.addHandler(file_handler)
+    if not on_vercel:
+        os.makedirs(os.path.dirname(log_file), exist_ok=True)
+        file_handler = RotatingFileHandler(
+            log_file,
+            maxBytes=10 * 1024 * 1024,  # 10MB
+            backupCount=10
+        )
+        file_handler.setFormatter(log_format)
+        logger.addHandler(file_handler)
     
     # Console handler
     console_handler = logging.StreamHandler()
@@ -52,7 +51,7 @@ def setup_logging(app):
     
     # Log initial message
     logger.info(f"Logging initialized - Level: {log_level}")
-    logger.info(f"Log file: {log_file}")
+    logger.info(f"Log file: {'stdout only (Vercel)' if on_vercel else log_file}")
     logger.info(f"Environment: {app.config.get('FLASK_ENV', 'development')}")
     
     return logger

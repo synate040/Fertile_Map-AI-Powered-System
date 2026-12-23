@@ -1,0 +1,25 @@
+# Docs and reports are not needed at runtime
+*.md
+*.txt
+!requirements.txt
+
+# Local scripts, tests, and fixtures
+test_*.py
+check_*.py
+create_*.py
+verify_*.py
+debug_predict.py
+extract_*.py
+test_soil.jpg
+
+# Local runtime state
+__pycache__/
+*.pyc
+.venv/
+venv/
+logs/
+uploads/
+database/*.db
+*.db
+.env
+.env.*
