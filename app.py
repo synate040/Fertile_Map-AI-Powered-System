@@ -23,8 +23,18 @@ from error_handlers import (
 from services.soil_analyzer import analyzer
 from services.fertilizer import get_recommendations
 
-app = Flask(__name__, static_folder=os.path.abspath(os.path.join(os.path.dirname(__file__), '../Frontend')), static_url_path='')
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_FRONTEND_DIR = os.path.join(_BASE_DIR, 'Frontend')
+
+app = Flask(__name__, static_folder=_FRONTEND_DIR, static_url_path='')
 app.config.from_object(Config)
+
+_sqlite_prefix = 'sqlite:///'
+if app.config['SQLALCHEMY_DATABASE_URI'].startswith(_sqlite_prefix):
+    _sqlite_dir = os.path.dirname(app.config['SQLALCHEMY_DATABASE_URI'][len(_sqlite_prefix):])
+    if _sqlite_dir:
+        os.makedirs(_sqlite_dir, exist_ok=True)
+
 CORS(app)
 bcrypt = Bcrypt(app)
 
@@ -939,4 +949,8 @@ if __name__ == '__main__':
             except Exception as e:
                 logger.error(f"Error creating admin user: {e}")
         
-    app.run(debug=True, port=5000)
+    app.run(
+        debug=os.environ.get('FLASK_DEBUG', '1') == '1',
+        host=os.environ.get('HOST', '127.0.0.1'),
+        port=int(os.environ.get('PORT', 5000)),
+    )

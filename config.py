@@ -56,9 +56,7 @@ class ProductionConfig(Config):
     """Production configuration"""
     DEBUG = False
     TESTING = False
-    # In production, ensure SECRET_KEY is set via environment variable
-    if not os.environ.get('SECRET_KEY'):
-        raise ValueError("SECRET_KEY environment variable must be set in production")
+
 
 class TestingConfig(Config):
     """Testing configuration"""
@@ -77,4 +75,6 @@ config = {
 def get_config():
     """Get configuration based on FLASK_ENV"""
     env = os.environ.get('FLASK_ENV', 'development')
+    if env == 'production' and not os.environ.get('SECRET_KEY'):
+        raise ValueError("SECRET_KEY environment variable must be set in production")
     return config.get(env, config['default'])
